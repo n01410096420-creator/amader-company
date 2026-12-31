@@ -1,0 +1,10 @@
+{
+  "name": "বন্ধু আড্ডা",
+  "short_name": "বন্ধু আড্ডা",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101111",
+  "theme_color": "#101111",
+  "lang": "bn",
+  "icons": []
+}
