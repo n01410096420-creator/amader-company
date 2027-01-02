@@ -1,0 +1,8 @@
+{
+  "appId": "com.amadercompany.app",
+  "appName": "আমাদের কোম্পানি",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  }
+}
