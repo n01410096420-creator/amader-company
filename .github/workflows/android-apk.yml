@@ -1,0 +1,76 @@
+name: Build Amader Company Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "index.html"
+      - "app-icon.svg"
+      - "manifest.webmanifest"
+      - "package.json"
+      - "capacitor.config.json"
+      - "android-native/**"
+      - ".github/workflows/android-apk.yml"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Capacitor
+        run: |
+          npm install
+          npx cap add android
+      - name: Add native foreground location service
+        shell: bash
+        run: |
+          mkdir -p android/app/src/main/java/com/amadercompany/app
+          cp android-native/RouteTrackerPlugin.java android/app/src/main/java/com/amadercompany/app/
+          cp android-native/RouteTrackingService.java android/app/src/main/java/com/amadercompany/app/
+          cat > android/app/src/main/java/com/amadercompany/app/MainActivity.java <<'EOF'
+          package com.amadercompany.app;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+            @Override public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(RouteTrackerPlugin.class);
+              super.onCreate(savedInstanceState);
+            }
+          }
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/app/src/main/AndroidManifest.xml")
+          s=p.read_text()
+          marker='<application'
+          permissions='''<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+          <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+          <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+          <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+          <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+          <uses-permission android:name="android.permission.WAKE_LOCK" />
+          '''
+          s=s.replace(marker, permissions+marker, 1)
+          s=s.replace('</application>', '<service android:name=".RouteTrackingService" android:exported="false" android:foregroundServiceType="location" /></application>')
+          p.write_text(s)
+          PY
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amader-company-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
