@@ -164,7 +164,7 @@ function stopGroupRide(){rideActive=false;localStorage.removeItem('friendRideAct
 function renderRideMembers(){$('rideMembers').innerHTML=groupMembers.map(n=>'<span class="friend">🏍️ '+escapeHtml(n)+'</span>').join('')||'<span class="muted">কোনো সদস্য নেই</span>'}
 function initMap(){
  if(!window.L||liveMap)return;
- liveMap=L.map('realMap',{zoomControl:true}).setView([23.8103,90.4125],12);
+ liveMap=L.map('realMap',{zoomControl:true}).setView([23.8103,90.4125],12);window.liveMap=liveMap;
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(liveMap);
  setTimeout(()=>liveMap.invalidateSize(),250);
 }
@@ -262,6 +262,7 @@ window.addEventListener('resize',()=>{if(liveMap)setTimeout(()=>liveMap.invalida
 </script>
 <div id="appToast" role="status" aria-live="polite" style="position:fixed;left:16px;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:1000;background:#222;color:white;padding:13px 16px;border-radius:13px;box-shadow:0 5px 22px #0004;display:none;font-size:13px"></div>
 <div id="appConfirm" class="modal" style="z-index:1001"><div class="sheet"><h2 id="confirmTitle">নিশ্চিত করুন</h2><p id="confirmText" class="muted"></p><div class="share-row"><button class="secondary" onclick="resolveAppConfirm(false)">বাতিল</button><button onclick="resolveAppConfirm(true)">নিশ্চিত</button></div></div></div>
+<script src="./route-tracker.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
