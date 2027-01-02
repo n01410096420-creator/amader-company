@@ -15,7 +15,9 @@ public class RouteTrackingService extends Service {
  private LocationManager manager; private LocationListener listener;
  private JSONArray points=new JSONArray(); private long startedAt=0; private String destination="";
  private static final int NOTIFICATION_ID=7341;
- @Override public void onCreate(){super.onCreate();manager=(LocationManager)getSystemService(LOCATION_SERVICE);createChannel();}
+ @Override public void onCreate(){super.onCreate();manager=(LocationManager)getSystemService(LOCATION_SERVICE);createChannel();
+  try{JSONObject saved=new JSONObject(readJson(this,"current"));startedAt=saved.optLong("startedAt",0);destination=saved.optString("destination","");JSONArray old=saved.optJSONArray("points");if(old!=null)points=old;}catch(Exception ignored){}
+ }
  @Override public int onStartCommand(Intent intent,int flags,int startId){
   if(intent!=null&&ACTION_STOP.equals(intent.getAction())){finishTrack();stopForeground(true);stopSelf();return START_NOT_STICKY;}
   if(intent!=null){destination=intent.getStringExtra("destination");if(startedAt==0){startedAt=System.currentTimeMillis();points=new JSONArray();}}
