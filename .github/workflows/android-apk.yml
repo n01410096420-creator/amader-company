@@ -5,6 +5,7 @@ on:
     branches: ["main"]
     paths:
       - "index.html"
+      - "route-tracker.js"
       - "app-icon.svg"
       - "manifest.webmanifest"
       - "package.json"
@@ -21,13 +22,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - name: Install Capacitor
+      - name: Prepare web assets and install Capacitor
         run: |
+          mkdir -p web-build
+          cp index.html route-tracker.js manifest.webmanifest app-icon.svg sw.js web-build/
           npm install
           npx cap add android
       - name: Add native foreground location service
