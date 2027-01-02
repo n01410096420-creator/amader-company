@@ -207,7 +207,7 @@ function setGpsStatus(on,text){
  $('locationStatus').textContent=text;
 }
 function updateMyMarker(lat,lon){
- currentPosition={lat,lon};initMap();
+ currentPosition={lat,lon};if(window.publishCurrentLocation)window.publishCurrentLocation(lat,lon);initMap();
  if(pendingDestination){const d=pendingDestination;showRouteToDestination(d.lat,d.lon,d.label)}
  const icon=L.divIcon({className:'',html:'<div class="loc-dot on"></div>',iconSize:[18,18],iconAnchor:[9,9]});
  if(!myMarker)myMarker=L.marker([lat,lon],{icon}).addTo(liveMap).bindPopup('আপনার বর্তমান অবস্থান');
@@ -333,6 +333,10 @@ window.joinGroup = async (silent=false, suppliedCode='') => {
  finally{groupBusy=false}
 };
 function activateGroup(code){
+ activeGroupCode=code;
+ localStorage.setItem('friendGroupCode',code);
+ if(window.subscribeGroupLocations) window.subscribeGroupLocations(code);
+
  activeGroupCode=code;localStorage.setItem('friendGroupCode',code);
  if(membersUnsubscribe){membersUnsubscribe();membersUnsubscribe=null}
  if(messagesUnsubscribe){messagesUnsubscribe();messagesUnsubscribe=null}
@@ -414,6 +418,40 @@ window.shareGroupCall=async()=>{
   if(navigator.share)await navigator.share({title:'আমাদের কোম্পানি গ্রুপ কল',text:shareText,url});
   else{await navigator.clipboard.writeText(url);appToast('কল লিংক কপি হয়েছে')}
  }catch(e){if(e.name!=='AbortError')appToast('কল লিংক শেয়ার করা যায়নি')}
+};
+
+let locationUnsubscribe = null;
+let lastPublishedLocation = 0;
+window.publishCurrentLocation = async (lat, lon) => {
+  const user = auth.currentUser;
+  if (!user || !activeGroupCode) return;
+  const now = Date.now();
+  if (now - lastPublishedLocation < 10000) return;
+  lastPublishedLocation = now;
+  try {
+    await setDoc(doc(db, 'groups', activeGroupCode, 'locations', user.uid), {
+      uid: user.uid, name: user.displayName || user.email?.split('@')[0] || 'বন্ধু',
+      lat, lon, updatedAt: serverTimestamp()
+    }, { merge: true });
+  } catch (e) {
+    console.error('Publish live location:', e);
+  }
+};
+window.subscribeGroupLocations = (code) => {
+  if (locationUnsubscribe) { locationUnsubscribe(); locationUnsubscribe = null; }
+  friendMarkers.forEach(item => item.marker?.remove());
+  friendMarkers = [];
+  locationUnsubscribe = onSnapshot(collection(db, 'groups', code, 'locations'), snapshot => {
+    friendMarkers.forEach(item => item.marker?.remove());
+    friendMarkers = [];
+    snapshot.docs.forEach(d => {
+      const data = d.data();
+      if (d.id === auth.currentUser?.uid) return;
+      if (typeof data.lat === 'number' && typeof data.lon === 'number') {
+        addFriendMarker(data.name || 'বন্ধু', data.lat, data.lon);
+      }
+    });
+  }, error => console.error('Live location listener:', error));
 };
 window.appLogout = async () => {
  try { await signOut(auth); location.replace(location.pathname); }
